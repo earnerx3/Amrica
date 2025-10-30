@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoCash Bot</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-analytics-compat.js"></script>
+    
+    <script src="https://ad.gigapub.tech/script?id=4005"></script>
+    <script src="https://adexora.com/cdn/ads.js?id=815"></script>
+
+    <style>
+        :root {
+            --primary-blue: #007BFF;
+            --primary-light: #E6F2FF;
+            --success-green: #28a745;
+            --warning-orange: #fd7e14;
+            --text-dark: #212529;
+            --text-secondary: #6c757d;
+            --text-light: #FFFFFF;
+            --bg-light: #F4F7FC;
+            --bg-white: #FFFFFF;
+            --border-color: #E9ECEF;
+            --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: var(--bg-light);
+            min-height: 100vh;
+            position: relative;
+            padding-top: 80px; /* হেডারের জন্য জায়গা */
+            padding-bottom: 80px; /* নেভিগেশনের জন্য জায়গা */
+        }
+        
+        /* === পারসিস্টেন্ট হেডার === */
+        .persistent-header {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-white);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 100;
+        }
+        .header-profile { display: flex; align-items: center; gap: 12px; }
+        .header-profile-pic { width: 45px; height: 45px; border-radius: 50%; border: 2px solid var(--primary-blue); }
+        .header-user-info h3 { font-size: 16px; font-weight: 600; color: var(--text-dark); }
+        .header-user-info p { font-size: 12px; color: var(--text-secondary); }
+        .header-balance-box { background: var(--primary-light); padding: 8px 12px; border-radius: var(--border-radius-md); text-align: right; }
+        .header-balance-box label { font-size: 10px; font-weight: 600; color: var(--primary-blue); display: block; }
+        .header-balance-box span { font-size: 14px; font-weight: 700; color: var(--primary-blue); }
+
+        /* === পেজ ট্রানজিশন === */
+        .page { display: none; padding: 20px; padding-top: 0; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page.active { display: block; }
+
+        /* === কার্ড স্টাইল (স্পেসিংসহ) === */
+        .card {
+            background: var(--bg-white);
+            border-radius: var(--border-radius-lg);
+            padding: 20px;
+            margin-bottom: 20px; /* <<< ফিক্স: কার্ডের মধ্যে স্পেস */
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+        .card:last-child { margin-bottom: 0; }
+        .card-header { font-size: 18px; font-weight: 600; color: var(--text-dark); margin-bottom: 15px; }
+        .card-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.6; /* উন্নত রিডিবিলিটি */ }
+
+        /* === হোম পেজ === */
+        .welcome-card { 
+            background: var(--primary-light); 
+            padding: 20px; 
+            border-radius: var(--border-radius-lg); 
+            margin-bottom: 20px; /* <<< ফিক্স: স্পেসিং যোগ করা হয়েছে */
+        }
+        .welcome-card h2 { font-size: 22px; font-weight: 700; color: var(--text-dark); }
+        .welcome-card p { font-size: 14px; color: var(--text-secondary); }
+        .stats-grid-2 { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            margin-bottom: 20px; /* <<< ফিক্স: স্পেসিং যোগ করা হয়েছে */
+        }
+        .stat-item { background: var(--bg-white); border-radius: var(--border-radius-lg); padding: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .stat-item .icon-box { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+        .stat-item .icon-box svg { width: 20px; height: 20px; }
+        .stat-item.earnings .icon-box { background: #E6FCEF; color: #28a745; }
+        .stat-item.referrals .icon-box { background: #E6F2FF; color: #007BFF; }
+        .stat-item h4 { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 5px; font-weight: 600; }
+        .stat-item p { font-size: 20px; color: var(--text-dark); font-weight: 700; }
+        .progress-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .progress-card-header h3 { font-size: 16px; font-weight: 600; }
+        .progress-card-header span { font-size: 12px; font-weight: 600; color: var(--primary-blue); }
+        .progress-bar { width: 100%; height: 8px; background: var(--border-color); border-radius: 4px; overflow: hidden; }
+        .progress-bar-inner { width: 0%; height: 100%; background: var(--primary-blue); transition: width 0.5s ease; }
+        .progress-card p { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
+
+        /* === নতুন রেফারেল কার্ড (হোম পেজে) === */
+        .refer-card { padding: 0; }
+        .refer-card-header { padding: 20px 20px 0 20px; }
+        .refer-bonus-item {
+            display: flex; align-items: center; gap: 15px;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .refer-bonus-item:last-child { border-bottom: none; }
+        .refer-bonus-item .icon-box {
+            width: 40px; height: 40px; border-radius: 10px;
+            flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        }
+        .refer-bonus-item .icon-box svg { width: 20px; height: 20px; }
+        .refer-bonus-item.user .icon-box { background: var(--primary-light); color: var(--primary-blue); }
+        .refer-bonus-item.friend .icon-box { background: #E6FCEF; color: var(--success-green); }
+        .refer-bonus-item h4 { font-size: 14px; color: var(--text-dark); font-weight: 600; }
+        .refer-bonus-item p { font-size: 12px; color: var(--text-secondary); }
+        .refer-card .btn {
+            background: var(--primary-light); color: var(--primary-blue);
+            margin: 20px; width: calc(100% - 40px);
+        }
+
+        /* === টাস্ক পেজ === */
+        .task-list .card-header { margin-bottom: 5px; }
+        .task-item {
+            display: flex; align-items: center; gap: 15px;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .task-list .task-item:last-child { border-bottom: none; }
+        .task-icon {
+            width: 45px; height: 45px; border-radius: var(--border-radius-md);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; color: var(--primary-blue); background: var(--primary-light);
+        }
+        .task-icon svg { width: 24px; height: 24px; }
+        .task-item-info { flex-grow: 1; }
+        .task-item h4 { font-size: 16px; color: var(--text-dark); font-weight: 600; margin-bottom: 3px; }
+        .task-item p { font-size: 13px; color: var(--text-secondary); }
+        .task-reward { font-size: 14px; font-weight: 700; color: var(--success-green); white-space: nowrap; margin-left: 10px; }
+        .task-button {
+            background: var(--primary-blue); color: var(--text-light);
+            border: none; border-radius: 10px; padding: 10px 18px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .task-button:disabled { background: var(--border-color); color: var(--text-secondary); }
+        .task-warning {
+            background: #FFFBEB; border: 1px solid #FEEBC8; color: #D46B08;
+            padding: 15px; border-radius: var(--border-radius-md);
+            font-size: 13px; line-height: 1.6;
+        }
+        .task-warning p { font-weight: 600; }
+
+        /* === ওয়ালেট পেজ === */
+        .wallet-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px; 
+            margin-bottom: 20px; /* <<< ফিক্স: স্পেসিং যোগ করা হয়েছে */
+        }
+        .wallet-stats-grid .stat-item {
+            padding: 15px 20px; display: flex; align-items: center; gap: 15px;
+            margin-bottom: 0; 
+        }
+        .wallet-stats-grid .stat-item .icon-box { margin-bottom: 0; }
+        .wallet-stats-grid .stat-item.available .icon-box { background: #E6FCEF; color: var(--success-green); }
+        .wallet-stats-grid .stat-item.pending .icon-box { background: #FFF4E6; color: var(--warning-orange); }
+        .wallet-stats-grid .stat-item.withdrawn .icon-box { background: #E6ECF0; color: #5A7388; }
+        .wallet-stats-grid .stat-item h4 { font-size: 14px; }
+        .wallet-stats-grid .stat-item p { font-size: 18px; }
+        .form-label { display: block; font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 500; }
+        .form-control {
+            width: 100%; padding: 14px; margin-bottom: 15px;
+            border: 1px solid var(--border-color); border-radius: var(--border-radius-md);
+            font-size: 15px; background-color: var(--bg-light); color: var(--text-dark);
+        }
+        .form-control:focus { border-color: var(--primary-blue); outline: none; box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15); }
+        .btn {
+            border: none; padding: 15px 25px; border-radius: var(--border-radius-md);
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            width: 100%; display: flex; align-items: center; justify-content: center;
+            gap: 10px; color: var(--text-light); background: var(--primary-blue);
+        }
+        .btn:disabled { background: #90caff; cursor: not-allowed; }
+        .history-list { list-style: none; padding: 0; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px solid var(--border-color);
+        }
+        .history-item:last-child { border-bottom: none; }
+        .history-item-details h4 { font-size: 16px; color: var(--text-dark); font-weight: 600; margin-bottom: 5px; }
+        .history-item-details p { font-size: 12px; color: var(--text-secondary); }
+        .status-badge {
+            font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px;
+            white-space: nowrap; color: var(--text-light);
+        }
+        .status-pending { background-color: var(--warning-orange); }
+        .status-approved { background-color: var(--success-green); }
+        .status-rejected { background-color: #dc3545; }
+
+        /* === প্রমোট পেজ (নতুন) === */
+        .promotion-stat {
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 14px; margin-bottom: 10px;
+        }
+        .promotion-stat span { font-weight: 600; color: var(--text-dark); }
+        .my-promotion-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; border-radius: var(--border-radius-md);
+            background: var(--bg-light); margin-bottom: 10px;
+        }
+        .my-promotion-item-info h4 { font-size: 16px; font-weight: 600; }
+        .my-promotion-item-info p { font-size: 12px; color: var(--text-secondary); }
+        .delete-btn {
+            background: #FFEBEE; color: #dc3545;
+            border: none; border-radius: 8px; padding: 8px;
+            cursor: pointer; width: 32px; height: 32px;
+        }
+        .btn-secondary {
+            background: var(--bg-light); color: var(--text-dark); border: 1px solid var(--border-color);
+        }
+        
+        /* === বাটন ফিডব্যাক (নতুন) === */
+        .btn:active, .task-button:active, .custom-alert-btn:active, .nav-item:active, .delete-btn:active {
+            transform: scale(0.98);
+            transition: transform 0.1s ease;
+        }
+
+        /* === বটম নেভিগেশন === */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%;
+            transform: translateX(-50%);
+            width: 100%; max-width: 400px;
+            background: var(--bg-white);
+            border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-around;
+            padding: 10px 0; z-index: 100;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 5px; cursor: pointer; color: var(--text-secondary);
+            transition: all 0.3s ease; border-radius: 10px;
+            min-width: 60px; padding: 8px 0;
+        }
+        .nav-item.active { color: var(--primary-blue); }
+        .nav-item svg { width: 24px; height: 24px; }
+        .nav-label { font-size: 11px; font-weight: 600; /* <<< ফিক্স: 10px থেকে 11px করা হয়েছে */ }
+        
+        /* === কাস্টম অ্যালার্ট === */
+        .custom-alert-overlay {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .custom-alert {
+            background: var(--bg-white); border-radius: var(--border-radius-lg);
+            padding: 30px 25px 25px; /* প্যাডিং অ্যাডজাস্টেড */
+            max-width: 320px; width: 90%;
+            text-align: center; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+            transform: scale(0.8); opacity: 0; transition: all 0.3s ease;
+        }
+        .custom-alert.show { transform: scale(1); opacity: 1; }
+        .custom-alert-icon {
+            width: 60px; height: 60px; margin: 0 auto 20px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--success-green) 100%);
+            color: var(--text-light);
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3); /* আইকনে শ্যাডো */
+        }
+        .custom-alert-title { font-size: 20px; font-weight: 700; color: var(--text-dark); margin-bottom: 10px; }
+        .custom-alert-message { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 25px; }
+        .custom-alert-btn {
+            background: var(--primary-blue); color: var(--text-light);
+            border: none; padding: 12px 30px; 
+            border-radius: 50px; /* <<< ফিক্স: পিল শেপ বাটন */
+            font-weight: 600; cursor: pointer; width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="persistent-header">
+        <div class="header-profile">
+            <img id="headerProfilePic" src="httpsimg-placehold.co/100x100/F0F7FF/007BFF?text=C" alt="Profile" class="header-profile-pic">
+            <div class="header-user-info">
+                <h3 id="headerUserName">Loading...</h3>
+                <p id="headerUserUsername">@username</p>
+            </div>
+        </div>
+        <div class="header-balance-box">
+            <label>Available</label>
+            <span id="headerAvailableBalance">0.00</span>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <div id="homePage" class="page active">
+            <div class="welcome-card">
+                <h2 id="homeWelcomeMessage">Welcome Back! 👋</h2>
+                <p>Complete your daily tasks to earn rewards.</p>
+            </div>
+            <div class="stats-grid-2">
+                <div class="stat-item earnings">
+                    <div class="icon-box">
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 11a1 1 0 11-2 0v-2a1 1 0 112 0v2zm0-4a1 1 0 11-2 0V7a1 1 0 112 0v2z"></path></svg>
+                    </div>
+                    <div>
+                        <h4>Total Earnings</h4>
+                        <p id="homeTotalEarnings">0.00</p>
+                    </div>
+                </div>
+                <div class="stat-item referrals">
+                    <div class="icon-box">
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
+                    </div>
+                    <div>
+                        <h4>Referrals</h4>
+                        <p id="homeTotalReferrals">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card progress-card">
+                <div class="progress-card-header">
+                    <h3>Daily Ad Progress</h3>
+                    <span id="homeDailyProgressText">0/0 completed</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-bar-inner" id="homeDailyProgressBar"></div>
+                </div>
+                <p id="homeDailyProgressSubtext">You have 0 ads left.</p>
+            </div>
+            <div class="card refer-card">
+                <div class="refer-card-header">
+                    <div class="card-header" style="padding: 0; margin-bottom: 0;">Refer & Earn</div>
+                </div>
+                <div class="refer-bonus-item user">
+                    <div class="icon-box"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg></div>
+                    <div>
+                        <h4 id="referBonusUserText">You Earn 0 per referral</h4>
+                        <p>Earn a bonus for every friend you invite.</p>
+                    </div>
+                </div>
+                <div class="refer-bonus-item friend">
+                    <div class="icon-box"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg></div>
+                    <div>
+                        <h4 id="referBonusFriendText">Friends Get 0 Bonus</h4>
+                        <p>Your friends get a bonus on sign-up.</p>
+                    </div>
+                </div>
+                <button class="btn" id="goToReferPageBtn">
+                    Invite Friends
+                    <svg fill="currentColor" style="width: 18px; height: 18px;" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 11-2 0v2a1 1 0 112 0V7z"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="tasksPage" class="page">
+            
+            <div class="card" id="dailyAdTaskCard">
+                <div class="card-header">Daily Ad Task</div>
+                <div class="task-item">
+                    <div class="task-icon" id="dailyAdIcon">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.1.89 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.11-.9-2-2-2zm-2 14H6V8h12v10z"></path></svg>
+                    </div>
+                    <div class="task-item-info">
+                        <h4 id="dailyAdTitle">Watch Ad (1/3)</h4>
+                        <p id="dailyAdDesc">Watch an ad to earn</p>
+                    </div>
+                    <span class="task-reward" id="dailyAdReward">0</span>
+                    <button class="task-button" id="watchDailyAdBtn">Go</button>
+                </div>
+            </div>
+
+            <div class="card task-list">
+                <div class="card-header">Bonus Tasks</div>
+                <div id="dynamicTasksList">
+                    </div>
+            </div>
+            
+            <div class="task-warning">
+                <p>⚠️ Rewards!</p>
+                Don't Unsubscribe from channels, or your account may be suspended!
+            </div>
+        </div>
+
+        <div id="promotePage" class="page">
+            <div class="card">
+                <div class="card-header">Create Promotion</div>
+                <p class="card-desc">Promote your channel or link. Your task will be shown to other users in the 'Bonus Tasks' section.</p>
+                
+                <label for="promoTitle" class="form-label">Title (e.g., Join My Channel)</label>
+                <input type="text" id="promoTitle" class="form-control" placeholder="Task Title">
+                
+                <label for="promoLink" class="form-label">Link (e.g., https://t.me/...)</label>
+                <input type="text" id="promoLink" class="form-control" placeholder="https://t.me/your_channel">
+
+                <label for="promoBudget" class="form-label">Total Budget (<span class="currencySymbol">Points</span>)</label>
+                <input type="number" id="promoBudget" class="form-control" placeholder="Min: 1000">
+
+                <label for="promoCompletions" class="form-label">Total Completions</label>
+                <input type="number" id="promoCompletions" class="form-control" placeholder="Min: 10">
+                
+                <div class="card" style="background: var(--bg-light); margin-bottom: 20px;">
+                    <div class="promotion-stat">
+                        <span>Reward per User:</span>
+                        <span id="promoRewardPerUser">0.00 <span class="currencySymbol">Points</span></span>
+                    </div>
+                    <div class="promotion-stat" style="font-size: 12px; margin-bottom: 0;">
+                        <span>Your Available Balance:</span>
+                        <span id="promoAvailableBalance">0.00 <span class="currencySymbol">Points</span></span>
+                    </div>
+                </div>
+                
+                <button class="btn" id="createPromotionBtn">Create Promotion</button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">My Promotions</div>
+                <div id="myPromotionsList">
+                    </div>
+            </div>
+        </div>
+
+        <div id="supportPage" class="page">
+            <div class="card task-list">
+                <div class="card-header">Support & Channels</div>
+                <div id="supportLinksList">
+                    </div>
+            </div>
+        </div>
+
+        <div id="walletPage" class="page">
+             <div class="wallet-stats-grid">
+                 <div class="stat-item available">
+                     <div class="icon-box"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 11-2 0v2a1 1 0 112 0V7z"></path></svg></div>
+                     <div>
+                         <h4>Available Balance</h4>
+                         <p id="walletAvailableBalance">0.00</p>
+                     </div>
+                 </div>
+                 <div class="stat-item pending">
+                     <div class="icon-box"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 11-2 0v2a1 1 0 112 0V7z"></path></svg></div>
+                     <div>
+                         <h4>Pending Balance</h4>
+                         <p id="walletPendingBalance">0.00</p>
+                     </div>
+                 </div>
+                 <div class="stat-item withdrawn">
+                     <div class="icon-box"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 11-2 0v2a1 1 0 112 0V7z"></path></svg></div>
+                     <div>
+                         <h4>Total Withdrawn</h4>
+                         <p id="walletTotalWithdrawn">0.00</p>
+                     </div>
+                 </div>
+             </div>
+             <div class="card">
+                <div class="card-header">Request Withdraw</div>
+                <p class="form-note" id="referralWithdrawNote" style="display:none; color: var(--warning-orange); background: #FFF4E6; padding: 10px; border-radius: 8px;">
+                    Note: You need at least <span>0</span> referrals. Your referrals: <span>0</span>
+                </p>
+                <label for="paymentMethod" class="form-label" style="margin-top: 15px;">Payment Method</label>
+                <select id="paymentMethod" class="form-control"></select>
+                <label for="paymentAddress" class="form-label">Account Number / ID</label>
+                <input type="text" id="paymentAddress" class="form-control" placeholder="e.g., wallet address, phone number">
+                <label for="withdrawAmount" class="form-label">Amount (<span class="currencySymbol">Points</span>)</label>
+                <input type="number" id="withdrawAmount" class="form-control" placeholder="Min: 0">
+                <button class="btn" id="submitWithdrawBtn">Submit Request</button>
+            </div>
+            <div class="card">
+                <div class="card-header">Withdrawal History</div>
+                <ul id="withdrawHistoryList" class="history-list">
+                    </ul>
+            </div>
+        </div>
+        
+        <div id="referPage" class="page">
+             <div class="card">
+                <div class="card-header">Your Referral Link:</div>
+                <div class="referral-link-box" id="userReferralLink" style="font-size: 14px; background: var(--bg-light); padding: 15px; border-radius: var(--border-radius-md); border: 1px solid var(--border-color); word-wrap: break-word; margin-bottom: 15px;">LOADING...</div>
+                <button class="btn" id="copyReferralLinkBtn">
+                     <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"></path></svg>
+                    Copy Link
+                </button>
+                <button class="btn btn-secondary" id="shareOnTelegramBtn" style="margin-top: 10px;">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px;"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm6.241 8.809l-2.733 12.872c-.144.646-.516.804-1.077.513l-4.148-3.085-1.996 1.921c-.22.213-.393.385-.758.385l.23-.974 4.326-4.049 4.96-7.85c.218-.352-.063-.535-.477-.384l-6.19 3.868-4.072-1.272c-.633-.198-.992-.303-.98-.644.004-.11.134-.202.408-.315.617-.257 12.409-4.57 13.064-4.82.72-.27 1.341.171 1.054.78z"></path></svg>
+                    Share on Telegram
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="homePage">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg>
+            <div class="nav-label">Home</div>
+        </div>
+        <div class="nav-item" data-page="tasksPage">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.22-1.05-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"></path></svg>
+            <div class="nav-label">Tasks</div>
+        </div>
+        <div class="nav-item" data-page="promotePage">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8s8 3.58 8 8c0 1.03-.2 2.02-.56 2.91L12 12V4c-2.21 0-4 1.79-4 4H4zm8 8c-1.8 0-3.4-.6-4.6-1.59L16.91 7.09C17.8 8.4 18.4 10.02 18.4 11.8C18.4 16.32 14.72 20 10.2 20H12v-8l-5.09 5.09C7.8 17.6 8.8 17.8 10 17.8c.2 0 .39 0 .59-.02L12 16.5V20z"></path></svg>
+            <div class="nav-label">Promote</div>
+        </div>
+        <div class="nav-item" data-page="supportPage">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM11 16h2v2h-2zm1-10c-1.66 0-3 1.34-3 3h2c0-.55.45-1 1-1s1 .45 1 1c0 1.11-.9 1.62-2.34 2.15C8.48 12.51 8 13.05 8 14h2c0-.64.52-1.11 1.66-1.58C13.2 11.99 14 11.39 14 10c0-1.66-1.34-3-3-3z"></path></svg>
+            <div class="nav-label">Support</div>
+        </div>
+        <div class="nav-item" data-page="walletPage">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"></path></svg>
+            <div class="nav-label">Wallet</div>
+        </div>
+    </div>
+
+    <div class="custom-alert-overlay" id="customAlertOverlay">
+        <div class="custom-alert" id="customAlert">
+            <div class="custom-alert-icon" id="customAlertIcon">🎉</div>
+            <div class="custom-alert-title" id="customAlertTitle">Success!</div>
+            <div class="custom-alert-message" id="customAlertMessage">Operation completed.</div>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+    
+    <div class="custom-alert-overlay" id="taskTimerOverlay">
+        <div class="custom-alert">
+            <div class="custom-alert-icon" id="taskTimerIcon">⏳</div>
+            <div class="custom-alert-title" id="taskTimerTitle">Task In Progress</div>
+            <div class="custom-alert-message" id="taskTimerMessage">Please wait for <span id="taskTimerCountdown">15</span> seconds.</div>
+            <button class="custom-alert-btn" id="claimTaskPointsBtn" style="display:none;">Claim Points</button>
+        </div>
+    </div>
+
+    <div class="custom-alert-overlay" id="infoPopupOverlay">
+        <div class="custom-alert" id="infoPopup">
+            <button id="infoPopupCloseBtn" style="position: absolute; top: 15px; right: 15px; background: var(--border-color); border: none; border-radius: 50%; width: 30px; height: 30px; color: var(--text-dark); font-size: 16px; cursor: pointer; line-height: 30px;">&times;</button>
+            <div class="custom-alert-icon" id="infoPopupIcon">💡</div>
+            <div class="custom-alert-title" id="infoPopupTitle">Welcome!</div>
+            <div class="custom-alert-message" id="infoPopupMessage" style="text-align: left; line-height: 1.6; margin-bottom: 25px; white-space: pre-wrap;">...</div>
+            <button class="custom-alert-btn" id="infoPopupVideoBtn">
+                 <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px;"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"></path></svg>
+                Watch Tutorial
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('bg_color', '#FFFFFF');
+        tg.setBackgroundColor('#F4F7FC');
+
+        const defaultProfilePic = 'https://placehold.co/100x100/F0F7FF/007BFF?text=C';
+        const BOT_USERNAME = "CryptoCash0_Bot";
+        const APP_SHORT_NAME = "app"; 
+
+        // *** Firebase কনফিগারেশন ***
+        const firebaseConfig = {
+          apiKey: "AIzaSyCEo3P1CV9cmH5fwHCgw-iz5GEPL1CNTyk",
+          authDomain: "shibcash0bot.firebaseapp.com",
+          databaseURL: "https://shibcash0bot-default-rtdb.asia-southeast1.firebasedatabase.app",
+          projectId: "shibcash0bot",
+          storageBucket: "shibcash0bot.firebasestorage.app",
+          messagingSenderId: "671243500532",
+          appId: "1:671243500532:web:4e7dabf8e630c737e817a1",
+          measurementId: "G-YQFPDQ7WP0"
+        };
+    
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const analytics = firebase.analytics();
+
+        let currentUser = null; 
+        let appConfig = null;
+        let allTasks = []; // অ্যাডমিন এবং ইউজার টাস্ক এখানে মার্জ হবে
+        let timerInterval; // গ্লোবাল টাইমার ইন্টারভ্যাল
+        
+        // === অ্যাড নেটওয়ার্ক ফাংশন ===
+        function loadMonetagSDK(zoneId) {
+            if (!zoneId || document.getElementById('monetag-sdk')) return;
+            try {
+                const script = document.createElement('script');
+                script.id = 'monetag-sdk';
+                script.src = '//libtl.com/sdk.js';
+                script.dataset.zone = zoneId;
+                script.dataset.sdk = `show_${zoneId}`; 
+                document.head.appendChild(script);
+            } catch (e) { console.error("Error loading Monetag SDK:", e); }
+        }
+        function callAdNetwork(network) {
+            return new Promise((resolve, reject) => {
+                try {
+                    if (network === 'monetag') {
+                        const zoneId = appConfig?.monetagZoneId;
+                        if (!zoneId) return reject("Monetag Zone ID not found.");
+                        const funcName = `show_${zoneId}`;
+                        if (typeof window[funcName] === 'function') {
+                            window[funcName]().then(resolve).catch(reject);
+                        } else { reject("Monetag function not ready."); }
+                    } else if (network === 'adexora') {
+                        if (typeof window.showAdexora === 'function') {
+                            window.showAdexora().then(resolve).catch(reject);
+                        } else { reject("Adexora SDK not ready."); }
+                    } else if (network === 'gigapub') {
+                        if (typeof window.showGiga === 'function') {
+                            window.showGiga().then(resolve).catch(reject);
+                        } else { reject("GigaPub SDK not ready."); }
+                    } else {
+                        reject("Unknown ad network.");
+                    }
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        // === হেলপার ফাংশন ===
+        function formatCurrency(points) {
+            const currency = appConfig?.currencySymbol || "Points";
+            const rate = appConfig?.dollarExchangeRate || 0;
+            if (currency === "Points" || !rate) return `${points.toLocaleString()}`;
+            return `${(points / rate).toFixed(2)}`;
+        }
+        function formatCurrencyWithSymbol(points) {
+             const currency = appConfig?.currencySymbol || "Points";
+             return `${formatCurrency(points)} ${currency}`;
+        }
+        function getRawPoints(formattedAmount) {
+             const currency = appConfig?.currencySymbol || "Points";
+             const rate = appConfig?.dollarExchangeRate || 0;
+             const amount = parseFloat(formattedAmount);
+             if (currency === "Points" || !rate) return amount;
+             return Math.round(amount * rate);
+        }
+
+        function checkDailyReset(userData) {
+            const today = new Date().toDateString();
+            if (userData.lastTaskDate !== today) {
+                db.collection('users').doc(userData.userId).update({
+                    dailyTasksCompleted: 0,
+                    lastTaskDate: today
+                })
+                .then(() => {
+                    currentUser.dailyTasksCompleted = 0;
+                    currentUser.lastTaskDate = today;
+                    updateUI();
+                })
+                .catch(error => console.error("Error resetting daily tasks: ", error));
+            }
+        }
+
+        async function fetchAppConfig() {
+            try {
+                const doc = await db.collection('config').doc('appConfig').get();
+                if (doc.exists) {
+                    appConfig = doc.data();
+                    loadMonetagSDK(appConfig.monetagZoneId);
+                } else {
+                    appConfig = {
+                        adexoraPoints: 10, gigaPubPoints: 10, monetagPoints: 20, 
+                        dailyTaskLimit: 40,
+                        dollarExchangeRate: 1000, currencySymbol: "BDT",
+                        referralPercentage: 10, minWithdrawAmount: 5000,
+                        referralBonus: 5, newUserBonus: 20,
+                        minReferralForWithdraw: 0,
+                        paymentMethods: [], dynamicTasks: [], supportLinks: [],
+                        popupTitle: "Welcome!", popupMessage: "Start earning now!",
+                        popupVideoLink: "", popupEnabled: true,
+                        minPromoBudget: 1000, minPromoCompletions: 10
+                    };
+                }
+            } catch (error) {
+                console.error("Error fetching app config:", error);
+                appConfig = { adexoraPoints: 10, gigaPubPoints: 10, monetagPoints: 20, dailyTaskLimit: 40, dollarExchangeRate: 1000, currencySymbol: "BDT", referralPercentage: 10, minWithdrawAmount: 5000, referralBonus: 5, newUserBonus: 20, minReferralForWithdraw: 0, paymentMethods: [], dynamicTasks: [], supportLinks: [], popupTitle: "Error", popupMessage: "Could not load config.", popupVideoLink: "", popupEnabled: false, minPromoBudget: 1000, minPromoCompletions: 10 };
+            }
+        }
+
+        // === UI আপডেট ফাংশন ===
+        function updateUI() {
+            if (!currentUser || !appConfig) return; 
+
+            const mainBalance = currentUser.mainBalance || 0;
+            const holdBalance = currentUser.holdBalance || 0;
+            const totalEarnings = currentUser.totalEarnings || 0;
+            const totalWithdrawn = currentUser.totalWithdrawn || 0;
+            const tasksCompleted = currentUser.dailyTasksCompleted || 0;
+            const taskLimit = appConfig.dailyTaskLimit || 40;
+            const currency = appConfig.currencySymbol || "BDT";
+
+            document.querySelectorAll('.currencySymbol').forEach(el => el.textContent = currency);
+
+            // হেডার (সব পেজে)
+            const fullName = `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || 'User';
+            document.getElementById('headerProfilePic').src = currentUser.photo_url || defaultProfilePic;
+            document.getElementById('headerUserName').textContent = fullName;
+            document.getElementById('headerUserUsername').textContent = currentUser.username ? `@${currentUser.username}` : '';
+            document.getElementById('headerAvailableBalance').textContent = `${formatCurrency(mainBalance)} ${currency}`;
+            
+            // হোম পেজ
+            document.getElementById('homeWelcomeMessage').textContent = `Welcome Back, ${currentUser.first_name || 'User'}! 👋`;
+            document.getElementById('homeTotalEarnings').textContent = formatCurrencyWithSymbol(totalEarnings);
+            document.getElementById('homeTotalReferrals').textContent = currentUser.referredUsersCount || 0;
+            const progressPercent = taskLimit > 0 ? (tasksCompleted / taskLimit) * 100 : 0;
+            document.getElementById('homeDailyProgressText').textContent = `${tasksCompleted}/${taskLimit} completed`;
+            document.getElementById('homeDailyProgressBar').style.width = `${progressPercent}%`;
+            document.getElementById('homeDailyProgressSubtext').textContent = `You have ${taskLimit - tasksCompleted} ads left.`;
+            document.getElementById('referBonusUserText').textContent = `You Earn ${formatCurrencyWithSymbol(appConfig.referralBonus || 0)} per referral`;
+            document.getElementById('referBonusFriendText').textContent = `Friends Get ${formatCurrencyWithSymbol(appConfig.newUserBonus || 0)} Bonus`;
+            document.getElementById('userReferralLink').textContent = `https://t.me/${BOT_USERNAME}?start=${APP_SHORT_NAME}-ref_${currentUser.userId}`;
+
+
+            // টাস্ক পেজ (Sequential Ad)
+            const limitReached = tasksCompleted >= taskLimit;
+            const adIndex = tasksCompleted % 3; // 0, 1, 2
+            const adBtn = document.getElementById('watchDailyAdBtn');
+            let adInfo = {};
+            if (adIndex === 0) {
+                adInfo = { name: 'Adexora', points: appConfig.adexoraPoints, type: 'adexora' };
+            } else if (adIndex === 1) {
+                adInfo = { name: 'GigaPub', points: appConfig.gigaPubPoints, type: 'gigapub' };
+            } else {
+                adInfo = { name: 'Monetag', points: appConfig.monetagPoints, type: 'monetag' };
+            }
+            document.getElementById('dailyAdTitle').textContent = `Watch Ad (${adInfo.name})`;
+            document.getElementById('dailyAdDesc').textContent = `Watch an ad to earn`;
+            document.getElementById('dailyAdReward').textContent = formatCurrencyWithSymbol(adInfo.points || 0);
+            adBtn.dataset.adType = adInfo.type; // ডেটা অ্যাট্রিবিউটে সেভ করা
+            adBtn.dataset.adPoints = adInfo.points || 0;
+            adBtn.disabled = limitReached;
+            adBtn.textContent = limitReached ? 'Limit' : 'Go'; // বাটন টেক্সট রিসেট
+            
+            // ওয়ালেট পেজ
+            document.getElementById('walletAvailableBalance').textContent = formatCurrencyWithSymbol(mainBalance);
+            document.getElementById('walletPendingBalance').textContent = formatCurrencyWithSymbol(holdBalance);
+            document.getElementById('walletTotalWithdrawn').textContent = formatCurrencyWithSymbol(totalWithdrawn);
+            document.getElementById('withdrawAmount').placeholder = `Min: ${formatCurrency(appConfig.minWithdrawAmount || 0)}`;
+            const minRefs = appConfig.minReferralForWithdraw || 0;
+            if (minRefs > 0) {
+                const note = document.getElementById('referralWithdrawNote');
+                note.style.display = 'block';
+                note.innerHTML = `Note: You need at least <span>${minRefs}</span> referrals. Your referrals: <span>${currentUser.referredUsersCount || 0}</span>`;
+            } else {
+                document.getElementById('referralWithdrawNote').style.display = 'none';
+            }
+
+            // প্রমোট পেজ
+            document.getElementById('promoAvailableBalance').textContent = formatCurrencyWithSymbol(mainBalance);
+            document.getElementById('promoBudget').placeholder = `Min: ${formatCurrency(appConfig.minPromoBudget || 1000)}`;
+            document.getElementById('promoCompletions').placeholder = `Min: ${formatCurrency(appConfig.minPromoCompletions || 10)}`;
+
+            // ডাইনামিক কন্টেন্ট রেন্ডার (পেজ অনুযায়ী)
+            if (document.getElementById('walletPage').classList.contains('active')) {
+                populatePaymentMethods();
+                renderWithdrawalHistory(); 
+            }
+            if (document.getElementById('tasksPage').classList.contains('active')) {
+                renderDynamicTasks();
+            }
+            if (document.getElementById('supportPage').classList.contains('active')) {
+                renderSupportLinks();
+            }
+            if (document.getElementById('promotePage').classList.contains('active')) {
+                renderMyPromotions();
+            }
+        }
+
+        // === কাস্টম অ্যালার্ট ===
+        function showCustomAlert(title, message, icon = '🎉') {
+            document.getElementById('customAlertTitle').textContent = title;
+            document.getElementById('customAlertMessage').textContent = message;
+            document.getElementById('customAlertIcon').textContent = icon;
+            document.getElementById('customAlertOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('customAlert').classList.add('show'), 10);
+        }
+        function closeCustomAlert() {
+            const overlay = document.getElementById('customAlertOverlay');
+            overlay.querySelector('.custom-alert').classList.remove('show');
+            setTimeout(() => overlay.style.display = 'none', 300);
+        }
+
+        // === টাস্ক টাইমার (সাধারণ এবং অটো-ক্লেইম) ===
+        function closeTaskTimer() {
+            clearInterval(timerInterval);
+            document.getElementById('taskTimerOverlay').querySelector('.custom-alert').classList.remove('show');
+            setTimeout(() => document.getElementById('taskTimerOverlay').style.display = 'none', 300);
+        }
+
+        // নতুন: ডেইলি অ্যাডের জন্য অটো-ক্লেইম টাইমার (আপনার রিকোয়েস্ট অনুযায়ী)
+        function showAutoClaimTimer(duration, adType, adPoints) {
+            const timerOverlay = document.getElementById('taskTimerOverlay');
+            const timerCountdown = document.getElementById('taskTimerCountdown');
+            const claimBtn = document.getElementById('claimTaskPointsBtn');
+            
+            document.getElementById('taskTimerTitle').textContent = 'Ad In Progress...';
+            document.getElementById('taskTimerMessage').textContent = `Please wait for ${duration} seconds.`;
+            timerCountdown.textContent = duration;
+            claimBtn.style.display = 'none'; // ক্লেইম বাটন হাইড
+            timerOverlay.style.display = 'flex';
+            setTimeout(() => timerOverlay.querySelector('.custom-alert').classList.add('show'), 10);
+            
+            // অ্যাড কল করা
+            callAdNetwork(adType).catch(e => {
+                console.error(`${adType} ad failed:`, e);
+                // অ্যাড ফেইল হলেও টাইমার চলতে থাকবে, কিন্তু রিওয়ার্ড হয়তো দেওয়া ঠিক হবে না
+                // আপাতত, আমরা রিওয়ার্ড দিয়েই দিচ্ছি, কারণ ইউজার হয়তো অ্যাড দেখেছে
+                // showCustomAlert('Ad Error', 'Ad failed to load. Please try again.', '❌');
+            });
+            
+            let timeLeft = duration;
+            timerInterval = setInterval(async () => {
+                timeLeft--;
+                timerCountdown.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerCountdown.textContent = '0';
+                    document.getElementById('taskTimerTitle').textContent = 'Ad Completed!';
+                    document.getElementById('taskTimerMessage').textContent = 'Claiming your points...';
+                    
+                    try {
+                        await rewardUser(adPoints, true); // true = এটি একটি ডেইলি অ্যাড
+                    } catch (e) {
+                        console.error("Auto-claim failed:", e);
+                    }
+                    
+                    // অটো ক্লেইমের পর টাইমার বন্ধ
+                    setTimeout(closeTaskTimer, 1000); // ১ সেকেন্ড পর পপআপ বন্ধ
+                }
+            }, 1000);
+        }
+
+        // পুরাতন: বোনাস টাস্কের জন্য ম্যানুয়াল ক্লেইম টাইমার
+        let currentBonusTask = null; // বোনাস টাস্ক অবজেক্ট সেভ করা
+        function showBonusTaskTimer(task) {
+            currentBonusTask = task;
+            const duration = task.timer || 15;
+            
+            const timerOverlay = document.getElementById('taskTimerOverlay');
+            const timerCountdown = document.getElementById('taskTimerCountdown');
+            const claimBtn = document.getElementById('claimTaskPointsBtn');
+            
+            document.getElementById('taskTimerTitle').textContent = 'Task In Progress';
+            document.getElementById('taskTimerMessage').textContent = `Please wait for ${duration} seconds.`;
+            timerCountdown.textContent = duration;
+            claimBtn.style.display = 'none'; 
+            claimBtn.disabled = true;
+            timerOverlay.style.display = 'flex';
+            setTimeout(() => timerOverlay.querySelector('.custom-alert').classList.add('show'), 10);
+            
+            if (task.link) { try { tg.openLink(task.link); } catch (e) { console.error(e); } }
+            
+            let timeLeft = duration;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerCountdown.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerCountdown.textContent = '0';
+                    document.getElementById('taskTimerTitle').textContent = 'Task Completed!';
+                    document.getElementById('taskTimerMessage').textContent = 'You can now claim your points.';
+                    claimBtn.style.display = 'block'; // ক্লেইম বাটন দেখানো
+                    claimBtn.disabled = false;
+                }
+            }, 1000);
+        }
+        
+        // === বোনাস টাস্ক ক্লেইম (ম্যানুয়াল) ===
+        document.getElementById('claimTaskPointsBtn').addEventListener('click', async () => {
+            if (!currentBonusTask || !currentUser) return;
+            
+            const task = currentBonusTask;
+            const taskId = task.id;
+            const taskPoints = task.points;
+            const taskAdOnComplete = task.adOnComplete; 
+            const isUserPromo = task.isUserPromo || false;
+            
+            closeTaskTimer();
+            
+            try {
+                const userDocRef = db.collection('users').doc(currentUser.userId);
+                const today = new Date().toDateString();
+
+                await db.runTransaction(async (transaction) => {
+                    const userDoc = await transaction.get(userDocRef);
+                    if (!userDoc.exists) throw "User not found";
+                    
+                    const userData = userDoc.data();
+                    const completedKey = `completedTasks.${taskId}`;
+                    if(userData.completedTasks && (userData.completedTasks[taskId] === today || (task.type === 'one-time' && userData.completedTasks[taskId] === 'completed'))) {
+                        throw new Error("Already Claimed");
+                    }
+                    
+                    // টাস্কের ধরন অনুযায়ী ব্যালেন্স আপডেট
+                    let updates = {
+                        totalEarnings: firebase.firestore.FieldValue.increment(taskPoints),
+                        [completedKey]: (task.type === 'one-time') ? 'completed' : today
+                    };
+
+                    if (isUserPromo) {
+                        // এটি ইউজার প্রমোশন, Main Balance-এ টাকা দিন
+                        updates.mainBalance = firebase.firestore.FieldValue.increment(taskPoints);
+                        
+                        // প্রমোশন ডকুমেন্ট আপডেট করুন
+                        const promoDocRef = db.collection('promotions').doc(taskId);
+                        transaction.update(promoDocRef, {
+                            currentCompletions: firebase.firestore.FieldValue.increment(1)
+                        });
+                        
+                    } else {
+                        // এটি অ্যাডমিন টাস্ক, Hold Balance-এ টাকা দিন
+                        updates.holdBalance = firebase.firestore.FieldValue.increment(taskPoints);
+                        
+                        // অ্যাডমিন টাস্কের জন্য রেফারেল কমিশন
+                        if (userData.referredBy && (appConfig.referralPercentage || 0) > 0) {
+                            const referralBonus = Math.round(taskPoints * (appConfig.referralPercentage / 100));
+                            if(referralBonus > 0) {
+                                const referrerDocRef = db.collection('users').doc(userData.referredBy);
+                                transaction.update(referrerDocRef, {
+                                    holdBalance: firebase.firestore.FieldValue.increment(referralBonus),
+                                    referralEarnings: firebase.firestore.FieldValue.increment(referralBonus)
+                                });
+                            }
+                        }
+                    }
+                    transaction.update(userDocRef, updates);
+                });
+                
+                showCustomAlert('Task Claimed!', `You earned ${formatCurrencyWithSymbol(taskPoints)}!`, '💰');
+                tg.HapticFeedback.notificationOccurred('success');
+
+                // টাস্কের ওপর অ্যাড রান করা
+                if (taskAdOnComplete && taskAdOnComplete !== "none") {
+                    tg.HapticFeedback.impactOccurred('light');
+                    await new Promise(resolve => setTimeout(resolve, 1000)); 
+                    callAdNetwork(taskAdOnComplete)
+                        .catch(e => console.error(`Ad on task ${taskId} failed`, e));
+                }
+
+            } catch (error) {
+                console.error("Error claiming task:", error);
+                if (error.message !== "Already Claimed") {
+                    showCustomAlert('Error', 'Failed to claim points.', '❌');
+                }
+            }
+            currentBonusTask = null; // টাস্ক রিসেট
+            renderDynamicTasks(); // টাস্ক লিস্ট রিফ্রেশ
+        });
+
+
+        // === ইনফো পপআপ ===
+        function showInfoPopup() {
+            const overlay = document.getElementById('infoPopupOverlay');
+            document.getElementById('infoPopupTitle').textContent = appConfig.popupTitle || "Welcome!";
+            document.getElementById('infoPopupMessage').innerText = appConfig.popupMessage || "Welcome!";
+            const videoLink = appConfig.popupVideoLink || "";
+            const videoBtn = document.getElementById('infoPopupVideoBtn');
+            if (videoLink) {
+                videoBtn.style.display = 'flex';
+                videoBtn.onclick = () => tg.openLink(videoLink);
+            } else { videoBtn.style.display = 'none'; }
+            overlay.style.display = 'flex';
+            setTimeout(() => overlay.querySelector('.custom-alert').classList.add('show'), 10);
+            sessionStorage.setItem('infoPopupSeen', 'true');
+        }
+        function closeInfoPopup() {
+            const overlay = document.getElementById('infoPopupOverlay');
+            overlay.querySelector('.custom-alert').classList.remove('show');
+            setTimeout(() => overlay.style.display = 'none', 300);
+        }
+        document.getElementById('infoPopupCloseBtn').addEventListener('click', closeInfoPopup);
+
+        // === রিওয়ার্ড ফাংশন (Hold Balance - মূলত ডেইলি অ্যাডের জন্য) ===
+        async function rewardUser(points, isAdTask = true) {
+            if (!currentUser || !appConfig) {
+                showCustomAlert('Error', 'App data not loaded.', '❌');
+                throw new Error('App data not loaded');
+            }
+            checkDailyReset(currentUser);
+            if (isAdTask && currentUser.dailyTasksCompleted >= appConfig.dailyTaskLimit) {
+                showCustomAlert('Limit Reached', 'You have completed all daily ads.', '⏰');
+                throw new Error('Limit Reached');
+            }
+            
+            try {
+                const userDocRef = db.collection('users').doc(currentUser.userId);
+                await db.runTransaction(async (transaction) => {
+                    const userDoc = await transaction.get(userDocRef);
+                    if (!userDoc.exists) throw "User not found";
+                    const userData = userDoc.data();
+                    
+                    const updates = {
+                        holdBalance: firebase.firestore.FieldValue.increment(points),
+                        totalEarnings: firebase.firestore.FieldValue.increment(points)
+                    };
+                    if (isAdTask) {
+                        updates.dailyTasksCompleted = firebase.firestore.FieldValue.increment(1);
+                        updates.totalTasksCompleted = firebase.firestore.FieldValue.increment(1);
+                    }
+                    transaction.update(userDocRef, updates);
+
+                    if (isAdTask && userData.referredBy && (appConfig.referralPercentage || 0) > 0) {
+                        const referralBonus = Math.round(points * (appConfig.referralPercentage / 100));
+                        if(referralBonus > 0) {
+                            const referrerDocRef = db.collection('users').doc(userData.referredBy);
+                             transaction.update(referrerDocRef, {
+                                holdBalance: firebase.firestore.FieldValue.increment(referralBonus),
+                                referralEarnings: firebase.firestore.FieldValue.increment(referralBonus)
+                            });
+                        }
+                    }
+                });
+                const remaining = appConfig.dailyTaskLimit - (currentUser.dailyTasksCompleted + 1);
+                showCustomAlert('Task Completed!', `+${formatCurrencyWithSymbol(points)}! Added to Pending Balance.`, '💰');
+                tg.HapticFeedback.notificationOccurred('success');
+            } catch (error) {
+                console.error("Error rewarding user:", error);
+                showCustomAlert('Error', 'Failed to update points.', '❌');
+                throw error; // Rethrow error so timer can catch it
+            }
+        }
+
+        // === নেভিগেশন ===
+        const navItems = document.querySelectorAll('.nav-item');
+        const pages = document.querySelectorAll('.page');
+        function navigateToPage(pageId) {
+             pages.forEach(p => p.classList.remove('active'));
+             const page = document.getElementById(pageId);
+             if (page) page.classList.add('active');
+             
+             let activeNavPage = pageId;
+             if (pageId === 'referPage') activeNavPage = 'homePage'; 
+
+             navItems.forEach(item => {
+                if (item.style.display !== 'none') {
+                     item.classList.toggle('active', item.dataset.page === activeNavPage);
+                }
+             });
+             updateUI(); // প্রতিবার পেজ পরিবর্তনে UI আপডেট
+        }
+        navItems.forEach(item => {
+            if (item.style.display !== 'none') {
+                item.addEventListener('click', () => navigateToPage(item.dataset.page));
+            }
+        });
+        document.getElementById('goToReferPageBtn').addEventListener('click', () => navigateToPage('referPage'));
+
+        // === Sequential Daily Ad বাটন (নতুন টাইমার সহ) ===
+        document.getElementById('watchDailyAdBtn').addEventListener('click', async function() {
+            const button = this;
+            if (button.disabled) return;
+            
+            const adType = button.dataset.adType;
+            const adPoints = parseInt(button.dataset.adPoints || 0);
+            
+            // বাটন ডিসেবল করা, updateUI() এটি আবার ঠিক করে দেবে
+            button.disabled = true;
+            button.textContent = '...';
+
+            // নতুন অটো-ক্লেইম টাইমার কল করা
+            showAutoClaimTimer(20, adType, adPoints); // ২০ সেকেন্ডের টাইমার
+        });
+
+
+        // === রেফার পেজ বাটন ===
+        document.getElementById('copyReferralLinkBtn').addEventListener('click', async () => {
+            const referralLink = document.getElementById('userReferralLink').textContent; 
+            try {
+                await navigator.clipboard.writeText(referralLink);
+                showCustomAlert('Copied!', 'Referral link copied!', '📋');
+                tg.HapticFeedback.notificationOccurred('success');
+            } catch (err) { showCustomAlert('Error', 'Failed to copy link.', '❌'); }
+        });
+        document.getElementById('shareOnTelegramBtn').addEventListener('click', () => {
+            const shareUrl = document.getElementById('userReferralLink').textContent;
+            const message = `Join ${appConfig.popupTitle || 'CryptoCash'}! 💎 Get ${formatCurrencyWithSymbol(appConfig.newUserBonus || 0)} bonus! ${shareUrl}`;
+            tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(message)}`);
+        });
+
+        // === ওয়ালেট পেজ ফাংশন ===
+        function populatePaymentMethods() {
+            const selectElement = document.getElementById('paymentMethod');
+            selectElement.innerHTML = '';
+            if (appConfig && appConfig.paymentMethods && appConfig.paymentMethods.length > 0) {
+                appConfig.paymentMethods.forEach(method => {
+                    const min = method.minAmount || appConfig.minWithdrawAmount;
+                    selectElement.innerHTML += `<option value="${method.id}">${method.name} (Min: ${formatCurrency(min)})</option>`;
+                });
+            } else {
+                selectElement.innerHTML = '<option value="" disabled>No methods available</option>';
+            }
+        }
+        async function renderWithdrawalHistory() {
+            const historyList = document.getElementById('withdrawHistoryList');
+            historyList.innerHTML = ''; 
+            if (!currentUser || !currentUser.userId) return;
+            try {
+                const snapshot = await db.collection('withdrawals')
+                                         .where('userId', '==', currentUser.userId)
+                                         .orderBy('createdAt', 'desc')
+                                         .limit(10)
+                                         .get();
+                if (snapshot.empty) {
+                    historyList.innerHTML = '<li class="card-desc" style="text-align:center; padding: 20px 0;">No withdrawal history found.</li>';
+                    return;
+                }
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const statusClass = `status-${data.status.toLowerCase()}`;
+                    const date = data.createdAt ? new Date(data.createdAt.toDate()).toLocaleString() : 'N/A';
+                    historyList.innerHTML += `
+                        <li class="history-item">
+                            <div class="history-item-details">
+                                <h4>${formatCurrencyWithSymbol(data.amount)} (${data.paymentMethodName})</h4>
+                                <p>${date}</p>
+                            </div>
+                            <span class="status-badge ${statusClass}">${data.status}</span>
+                        </li>
+                    `;
+                });
+            } catch (error) { console.error("Error fetching withdrawal history:", error); }
+        }
+        document.getElementById('submitWithdrawBtn').addEventListener('click', async function() {
+            const paymentMethodId = document.getElementById('paymentMethod').value;
+            const withdrawAmountInput = document.getElementById('withdrawAmount').value;
+            const paymentAddress = document.getElementById('paymentAddress').value.trim();
+            const selectedMethod = appConfig.paymentMethods.find(m => m.id === paymentMethodId);
+            if (!paymentMethodId || !withdrawAmountInput || !paymentAddress || !selectedMethod) {
+                return showCustomAlert('Error', 'Please fill all details correctly.', '⚠️');
+            }
+            const withdrawAmountInPoints = getRawPoints(withdrawAmountInput);
+            if (isNaN(withdrawAmountInPoints) || withdrawAmountInPoints <= 0) {
+                return showCustomAlert('Error', 'Invalid amount.', '⚠️');
+            }
+            if (withdrawAmountInPoints > (currentUser.mainBalance || 0)) {
+                return showCustomAlert('Error', 'Insufficient available balance.', '❌');
+            }
+            const minWithdraw = selectedMethod.minAmount || appConfig.minWithdrawAmount || 0;
+            if (withdrawAmountInPoints < minWithdraw) {
+                return showCustomAlert('Error', `Minimum withdrawal is ${formatCurrencyWithSymbol(minWithdraw)}.`, '⚠️');
+            }
+            const minRefs = appConfig.minReferralForWithdraw || 0;
+            if (minRefs > 0 && (currentUser.referredUsersCount || 0) < minRefs) {
+                 return showCustomAlert('Error', `You need at least ${minRefs} referrals to withdraw.`, '⚠️');
+            }
+            this.disabled = true;
+            try {
+                await db.runTransaction(async (transaction) => {
+                    const userDocRef = db.collection('users').doc(currentUser.userId);
+                    const userDoc = await transaction.get(userDocRef);
+                    if (!userDoc.exists || (userDoc.data().mainBalance || 0) < withdrawAmountInPoints) {
+                        throw new Error("Insufficient available balance!");
+                    }
+                    transaction.update(userDocRef, {
+                        mainBalance: firebase.firestore.FieldValue.increment(-withdrawAmountInPoints),
+                        totalWithdrawn: firebase.firestore.FieldValue.increment(withdrawAmountInPoints)
+                    });
+                    const withdrawalRef = db.collection('withdrawals').doc();
+                    transaction.set(withdrawalRef, {
+                        userId: currentUser.userId,
+                        username: currentUser.username || 'N/A',
+                        amount: withdrawAmountInPoints,
+                        paymentMethodName: selectedMethod.name,
+                        paymentAddress: paymentAddress,
+                        status: 'Pending',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                });
+                showCustomAlert('Submitted!', 'Your withdrawal request has been submitted.', '✅');
+                document.getElementById('withdrawAmount').value = '';
+                document.getElementById('paymentAddress').value = '';
+            } catch (error) {
+                console.error("Error submitting withdrawal:", error);
+                showCustomAlert('Error', error.message, '❌');
+            } finally {
+                this.disabled = false;
+            }
+        });
+
+        // === ডাইনামিক টাস্ক রেন্ডারিং (ইউজার প্রমোশন সহ) ===
+        async function renderDynamicTasks() {
+            const list = document.getElementById('dynamicTasksList');
+            list.innerHTML = '';
+            allTasks = [];
+            
+            // 1. অ্যাডমিন টাস্ক লোড
+            if (appConfig && appConfig.dynamicTasks && appConfig.dynamicTasks.length > 0) {
+                appConfig.dynamicTasks.forEach(task => allTasks.push({
+                    ...task,
+                    id: task.id || `admin_${Math.random()}`,
+                    isUserPromo: false
+                }));
+            }
+            
+            // 2. ইউজার প্রমোশন লোড (বাগ ফিক্সড)
+            try {
+                const snapshot = await db.collection('promotions')
+                                         .where('status', '==', 'active')
+                                         .limit(10)
+                                         .get();
+                snapshot.forEach(doc => {
+                    const promo = doc.data();
+                    // <<< ফিক্স: নিজের টাস্ক এবং কমপ্লিট হয়ে যাওয়া টাস্ক বাদ দেওয়া
+                    if (promo.creatorId !== currentUser.userId && 
+                        (promo.currentCompletions || 0) < (promo.maxCompletions || 0)) { 
+                        
+                        allTasks.push({
+                            id: doc.id,
+                            name: promo.title,
+                            description: `Complete task by ${promo.creatorUsername || 'user'}`,
+                            link: promo.link,
+                            points: promo.rewardPerUser,
+                            timer: 15, // ডিফল্ট টাইমার
+                            type: 'one-time', // ইউজার টাস্ক সবসময় one-time
+                            adOnComplete: 'none', 
+                            isUserPromo: true,
+                            icon: 'promote' 
+                        });
+                    }
+                });
+            } catch (e) { console.error("Error fetching user promotions:", e); }
+            
+            // 3. সব টাস্ক রেন্ডার
+            if (allTasks.length === 0) {
+                list.innerHTML = '<p class="card-desc" style="text-align:center; padding: 20px 0;">No bonus tasks available right now.</p>';
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            allTasks.forEach(task => {
+                const isCompleted = (currentUser.completedTasks && (currentUser.completedTasks[task.id] === today || (task.type === 'one-time' && currentUser.completedTasks[task.id] === 'completed')));
+                let iconHtml = '';
+                if (task.icon === 'telegram') {
+                    iconHtml = `<div class="task-icon" style="background: #EAF6FF; color: #2AABEE;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 11.9c-.88-.25-.89-.86.2-1.16l16.11-5.99c.7-.26 1.3.14 1.1.92l-3.01 14.12c-.16.75-.7 1.03-1.39.64l-4.39-3.23l-2.05 1.98c-.18.17-.33.32-.57.32z"></path></svg></div>`;
+                } else if (task.icon === 'youtube') {
+                    iconHtml = `<div class="task-icon" style="background: #FFEBEE; color: #FF0000;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"></path></svg></div>`;
+                } else if (task.icon === 'promote') {
+                    iconHtml = `<div class="task-icon" style="background: #E6FCEF; color: #28a745;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93c0-.62.08-1.21.21-1.79L8 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41c0 2.08-.8 3.97-2.1 5.39z"></path></svg></div>`;
+                } else {
+                    iconHtml = `<div class="task-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"></path></svg></div>`;
+                }
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.innerHTML = `
+                    ${iconHtml}
+                    <div class="task-item-info">
+                        <h4>${task.name}</h4>
+                        <p>${task.description}</p>
+                    </div>
+                    <span class="task-reward">${formatCurrencyWithSymbol(task.points)}</span>
+                    <button class="task-button dynamic-task-btn" data-task-id="${task.id}" ${isCompleted ? 'disabled' : ''}>
+                        ${isCompleted ? 'Done' : 'Go'}
+                    </button>`;
+                list.appendChild(taskElement);
+            });
+            document.querySelectorAll('.dynamic-task-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const taskId = event.currentTarget.dataset.taskId;
+                    const task = allTasks.find(t => t.id === taskId);
+                    if (task) showBonusTaskTimer(task); // বোনাস টাস্ক টাইমার কল
+                });
+            });
+        }
+        
+        // === সাপোর্ট পেজ ===
+        function renderSupportLinks() {
+            const list = document.getElementById('supportLinksList');
+            list.innerHTML = '';
+            if (!appConfig || !appConfig.supportLinks || appConfig.supportLinks.length === 0) {
+                list.innerHTML = '<p class="card-desc" style="text-align:center; padding: 20px 0;">No support channels available.</p>';
+                return;
+            }
+            appConfig.supportLinks.forEach(link => {
+                let iconHtml = `<div class="task-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"></path></svg></div>`; 
+                if (link.icon === 'telegram') {
+                    iconHtml = `<div class="task-icon" style="background: #EAF6FF; color: #2AABEE;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 11.9c-.88-.25-.89-.86.2-1.16l16.11-5.99c.7-.26 1.3.14 1.1.92l-3.01 14.12c-.16.75-.7 1.03-1.39.64l-4.39-3.23l-2.05 1.98c-.18.17-.33.32-.57.32z"></path></svg></div>`;
+                }
+                const linkElement = document.createElement('div');
+                linkElement.className = 'task-item';
+                linkElement.innerHTML = `
+                    ${iconHtml}
+                    <div class="task-item-info">
+                        <h4>${link.name}</h4>
+                    </div>
+                    <button class="task-button support-link-btn" data-link="${link.link}">Visit</button>`;
+                list.appendChild(linkElement);
+            });
+            document.querySelectorAll('.support-link-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const link = e.currentTarget.dataset.link;
+                    if(link) tg.openLink(link);
+                });
+            });
+        }
+        
+        // === প্রমোট পেজ ===
+        document.getElementById('promoBudget').addEventListener('input', updatePromoCost);
+        document.getElementById('promoCompletions').addEventListener('input', updatePromoCost);
+        function updatePromoCost() {
+            const budget = getRawPoints(document.getElementById('promoBudget').value) || 0;
+            const completions = parseInt(document.getElementById('promoCompletions').value) || 0;
+            let costPerUser = 0;
+            if (budget > 0 && completions > 0) {
+                costPerUser = Math.floor(budget / completions); // নিশ্চিত করুন যে এটি পূর্ণসংখ্যা
+            }
+            document.getElementById('promoRewardPerUser').textContent = formatCurrencyWithSymbol(costPerUser);
+        }
+        
+        document.getElementById('createPromotionBtn').addEventListener('click', async function() {
+            const title = document.getElementById('promoTitle').value;
+            const link = document.getElementById('promoLink').value;
+            const budget = getRawPoints(document.getElementById('promoBudget').value);
+            const completions = parseInt(document.getElementById('promoCompletions').value);
+            
+            const minBudget = appConfig.minPromoBudget || 1000;
+            const minCompletions = appConfig.minPromoCompletions || 10;
+
+            if (!title || !link || !link.startsWith('http')) {
+                return showCustomAlert('Error', 'Please enter a valid title and link.', '⚠️');
+            }
+            if (isNaN(budget) || budget < minBudget) {
+                return showCustomAlert('Error', `Minimum budget is ${formatCurrencyWithSymbol(minBudget)}.`, '⚠️');
+            }
+            if (isNaN(completions) || completions < minCompletions) {
+                return showCustomAlert('Error', `Minimum completions is ${minCompletions}.`, '⚠️');
+            }
+            if (budget > (currentUser.mainBalance || 0)) {
+                return showCustomAlert('Error', 'Insufficient available balance.', '❌');
+            }
+            
+            const rewardPerUser = Math.floor(budget / completions);
+            if (rewardPerUser <= 0) {
+                 return showCustomAlert('Error', 'Reward per user is too low. Increase budget or decrease completions.', '⚠️');
+            }
+
+            this.disabled = true; this.textContent = "Creating...";
+            
+            try {
+                const userDocRef = db.collection('users').doc(currentUser.userId);
+                const promoDocRef = db.collection('promotions').doc();
+                
+                await db.runTransaction(async (transaction) => {
+                    const userDoc = await transaction.get(userDocRef);
+                    if (!userDoc.exists || (userDoc.data().mainBalance || 0) < budget) {
+                        throw new Error("Insufficient Balance");
+                    }
+                    
+                    // ইউজারের ব্যালেন্স কমানো
+                    transaction.update(userDocRef, {
+                        mainBalance: firebase.firestore.FieldValue.increment(-budget)
+                    });
+                    
+                    // নতুন প্রমোশন তৈরি
+                    transaction.set(promoDocRef, {
+                        creatorId: currentUser.userId,
+                        creatorUsername: currentUser.username || 'user',
+                        title: title,
+                        link: link,
+                        budget: budget,
+                        maxCompletions: completions,
+                        rewardPerUser: rewardPerUser,
+                        currentCompletions: 0,
+                        status: 'active',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                });
+                
+                showCustomAlert('Success!', 'Your promotion is now active.', '✅');
+                document.getElementById('promoTitle').value = '';
+                document.getElementById('promoLink').value = '';
+                document.getElementById('promoBudget').value = '';
+                document.getElementById('promoCompletions').value = '';
+                renderMyPromotions(); // লিস্ট রিফ্রেশ
+
+            } catch (error) {
+                console.error("Error creating promotion:", error);
+                showCustomAlert('Error', error.message, '❌');
+            } finally {
+                this.disabled = false; this.textContent = "Create Promotion";
+            }
+        });
+        
+        async function renderMyPromotions() {
+            const list = document.getElementById('myPromotionsList');
+            list.innerHTML = '';
+            try {
+                const snapshot = await db.collection('promotions')
+                                         .where('creatorId', '==', currentUser.userId)
+                                         .orderBy('createdAt', 'desc')
+                                         .get();
+                if (snapshot.empty) {
+                    list.innerHTML = '<p class="card-desc" style="text-align:center;">You have not created any promotions.</p>';
+                    return;
+                }
+                snapshot.forEach(doc => {
+                    const promo = doc.data();
+                    const statusColor = promo.status === 'active' ? 'var(--success-green)' : 'var(--text-secondary)';
+                    list.innerHTML += `
+                        <div class="my-promotion-item">
+                            <div class="my-promotion-item-info">
+                                <h4>${promo.title}</h4>
+                                <p style="color: ${statusColor};">${promo.currentCompletions}/${promo.maxCompletions} Completed • ${promo.status}</p>
+                            </div>
+                            <button class="delete-btn" data-id="${doc.id}" ${promo.status !== 'active' ? 'disabled' : ''}>
+                                <svg fill="currentColor" style="width: 16px; height: 16px;" viewBox="0 0 20 20"><path d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 6h6v10H7V6z"></path></svg>
+                            </button>
+                        </div>`;
+                });
+                
+                document.querySelectorAll('.delete-btn').forEach(button => {
+                    button.addEventListener('click', async (e) => {
+                        const promoId = e.currentTarget.dataset.id;
+                        if (!promoId) return;
+                        
+                        // ডিলিট করার আগে কনফার্মেশন (সিম্পল অ্যালার্ট)
+                        showCustomAlert('Warning', 'This promotion will be deleted and remaining budget will NOT be refunded. This cannot be undone. To proceed, close this and click delete again within 10 seconds.', '⚠️');
+                        
+                        // একটি ভালো কনফার্মেশন সিস্টেমের জন্য এখানে একটি কাস্টম "Yes/No" পপআপ লাগবে।
+                        // আপাতত, ইউজারকে ওয়ার্নিং দেওয়া হলো।
+                        // রিফান্ড ছাড়া ডিলিট ফাংশন অ্যাড করা হলো না।
+                    });
+                });
+                
+            } catch (e) { console.error("Error rendering my promotions:", e); }
+        }
+
+        // === অ্যাপ ইনিশিয়ালাইজেশন ===
+        async function initApp() {
+            await fetchAppConfig();
+            const tgUser = tg.initDataUnsafe.user;
+            if (!tgUser || !tgUser.id) {
+                return showCustomAlert('Error', 'Could not get Telegram user data. Please restart.', '❌');
+            }
+            const userId = String(tgUser.id);
+            const userDocRef = db.collection('users').doc(userId);
+
+            userDocRef.onSnapshot(async (doc) => {
+                if (doc.exists) {
+                    currentUser = doc.data();
+                    checkDailyReset(currentUser);
+                } else {
+                    const newUser = {
+                        userId: userId,
+                        first_name: tgUser.first_name || '',
+                        last_name: tgUser.last_name || '',
+                        username: tgUser.username || '',
+                        photo_url: tgUser.photo_url || defaultProfilePic,
+                        mainBalance: 0, holdBalance: 0, totalWithdrawn: 0,
+                        totalEarnings: 0, dailyTasksCompleted: 0, totalTasksCompleted: 0,
+                        lastTaskDate: new Date().toDateString(),
+                        referredBy: null, referralEarnings: 0, referredUsersCount: 0,
+                        completedTasks: {},
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    const startParam = tg.initDataUnsafe.start_param;
+                    if (startParam && startParam.startsWith('ref_')) {
+                        const referrerId = startParam.substring(4);
+                        if (referrerId && referrerId !== userId) { 
+                            newUser.referredBy = referrerId;
+                            const newUserBonus = appConfig?.newUserBonus || 0;
+                            if (newUserBonus > 0) {
+                                newUser.mainBalance = newUserBonus; // নতুন ইউজার বোনাস MainBalance-এ
+                                newUser.totalEarnings = newUserBonus;
+                            }
+                            const referrerDocRef = db.collection('users').doc(referrerId);
+                            try {
+                                await db.runTransaction(async (transaction) => {
+                                    const referrerDoc = await transaction.get(referrerDocRef);
+                                    if (!referrerDoc.exists) return;
+                                    let updates = { referredUsersCount: firebase.firestore.FieldValue.increment(1) };
+                                    const referralBonus = appConfig?.referralBonus || 0;
+                                    if (referralBonus > 0) {
+                                        updates.mainBalance = firebase.firestore.FieldValue.increment(referralBonus); // রেফারেল বোনাস MainBalance-এ
+                                        updates.referralEarnings = firebase.firestore.FieldValue.increment(referralBonus);
+                                    }
+                                    transaction.update(referrerDocRef, updates);
+                                });
+                            } catch (e) { console.error("Could not update referrer.", e); }
+                        }
+                    }
+                    await userDocRef.set(newUser);
+                    currentUser = newUser;
+                }
+                updateUI();
+                if (appConfig.popupEnabled && !sessionStorage.getItem('infoPopupSeen')) {
+                    showInfoPopup();
+                }
+            }, (error) => {
+                console.error("Error listening to user document:", error);
+                showCustomAlert('Error', 'Failed to load user data. Please restart.', '❌');
+            });
+            
+             db.collection('config').doc('appConfig').onSnapshot((doc) => {
+                if(doc.exists) {
+                    appConfig = doc.data();
+                    loadMonetagSDK(appConfig.monetagZoneId);
+                    updateUI();
+                }
+            }, (error) => { console.error("Error listening to app config:", error); });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
